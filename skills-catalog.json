@@ -1,0 +1,47 @@
+{
+  "version": "1.0.0",
+  "repository": "https://github.com/tger92/AgentSkills",
+  "skillsDir": "skills",
+  "categories": {
+    "planning": "Implementation planning, staging, and execution handoff workflows.",
+    "verification": "Codebase auditing, quality gates, and requirement verification.",
+    "automation": "Scheduled tasks, scripts, and repeatable developer workflows.",
+    "documentation": "Technical writing, architecture docs, and changelogs.",
+    "research": "Codebase exploration, analysis, and synthesis.",
+    "debugging": "Root-cause analysis, diagnostics, and troubleshooting."
+  },
+  "skills": [
+    {
+      "name": "plan-audit",
+      "path": "skills/plan-audit",
+      "category": "verification",
+      "summary": "Audits the codebase strictly up to the current active/completed phase of an implementation plan, fixing gaps and unintended mocks while preserving tagged future-phase stubs.",
+      "compatibility": [
+        "universal"
+      ],
+      "tags": [
+        "planning",
+        "audit",
+        "verification",
+        "quality-gate"
+      ],
+      "added": "2026-12-03"
+    },
+    {
+      "name": "plan-stage",
+      "path": "skills/plan-stage",
+      "category": "planning",
+      "summary": "Stages any implementation plan into model-assigned execution stages with a Stage Tracker in docs/ and generates self-contained /goal prompts per stage.",
+      "compatibility": [
+        "antigravity"
+      ],
+      "tags": [
+        "planning",
+        "staging",
+        "prompts",
+        "antigravity"
+      ],
+      "added": "2026-12-03"
+    }
+  ]
+}

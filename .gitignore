@@ -1,0 +1,26 @@
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# Archives & backups (skills must be stored unpacked)
+*.zip
+*.rar
+*.7z
+*.tar.gz
+*.bak
+*.tmp
+
+# Secrets & local overrides
+.env
+.env.*
