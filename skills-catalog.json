@@ -15,7 +15,7 @@
       "name": "plan-audit",
       "path": "skills/plan-audit",
       "category": "verification",
-      "summary": "Audits the codebase strictly up to the current active/completed phase of an implementation plan, fixing gaps and unintended mocks while preserving tagged future-phase stubs.",
+      "summary": "Audits the codebase strictly up to the current active/completed phase or stage of an implementation plan, fixing gaps and unintended mocks while preserving tagged future-phase stubs.",
       "compatibility": [
         "universal"
       ],
@@ -28,10 +28,27 @@
       "added": "2026-12-03"
     },
     {
+      "name": "plan-execute",
+      "path": "skills/plan-execute",
+      "category": "planning",
+      "summary": "Autonomously executes a staged implementation plan stage by stage via run_workflow, spawning a fresh implementer and repeated plan-audit agents until zero gaps and zero audit edits remain.",
+      "compatibility": [
+        "antigravity"
+      ],
+      "tags": [
+        "planning",
+        "execution",
+        "orchestration",
+        "audit-loop",
+        "antigravity"
+      ],
+      "added": "2026-12-03"
+    },
+    {
       "name": "plan-stage",
       "path": "skills/plan-stage",
       "category": "planning",
-      "summary": "Stages any implementation plan into model-assigned execution stages with a Stage Tracker in docs/ and generates self-contained /goal prompts per stage.",
+      "summary": "Stages any implementation plan into model-assigned execution stages with a Stage Tracker in docs/STAGED_PLAN_<NAME>.md and generates self-contained /goal prompts per stage.",
       "compatibility": [
         "antigravity"
       ],

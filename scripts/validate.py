@@ -15,8 +15,9 @@ README_PATH = ROOT / "README.md"
 
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-BANNED_SUFFIXES = {".zip", ".rar", ".7z", ".tar", ".gz", ".bak", ".tmp"}
+BANNED_SUFFIXES = {".zip", ".rar", ".7z", ".tar", ".gz", ".bak", ".tmp", ".pyc", ".pyo"}
 BANNED_NAMES = {".DS_Store", "Thumbs.db", "Desktop.ini", ".env"}
+PRIVATE_PATH_RE = re.compile(r"(?:[A-Za-z]:\\Users\\|/Users/)")
 REQUIRED_CATALOG_FIELDS = {
     "name",
     "path",
@@ -131,6 +132,12 @@ def validate_skills_dir() -> tuple[set[str], list[str]]:
                     errors.append(
                         f"{item_rel}: nested SKILL.md found (skills must be flat at skills/<name>/SKILL.md)"
                     )
+                if item.suffix.lower() in {".md", ".py", ".sh", ".json", ".txt", ".yaml", ".yml"}:
+                    content = item.read_text(encoding="utf-8", errors="ignore")
+                    if PRIVATE_PATH_RE.search(content):
+                        errors.append(
+                            f"{item_rel}: contains hardcoded local user path (C:\\Users\\... or /Users/...)"
+                        )
 
     return found_skills, errors
 

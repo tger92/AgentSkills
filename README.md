@@ -8,8 +8,9 @@ A curated public library of reusable AI agent skills following the open [`SKILL.
 
 | Skill | Category | Compatibility | Description |
 | :--- | :--- | :--- | :--- |
-| [`plan-audit`](skills/plan-audit/SKILL.md) | `verification` | `universal` | Audits the codebase strictly up to the current active/completed phase of an implementation plan, fixing gaps and unintended mocks while preserving tagged future-phase stubs. |
-| [`plan-stage`](skills/plan-stage/SKILL.md) | `planning` | `antigravity` | Stages any implementation plan into model-assigned execution stages with a Stage Tracker in `docs/` and generates self-contained `/goal` prompts per stage. *(Uses Antigravity `/goal`, `antigravity-guide`, and live model catalog.)* |
+| [`plan-audit`](skills/plan-audit/SKILL.md) | `verification` | `universal` | Audits the codebase strictly up to the current active/completed phase or stage of an implementation plan, fixing gaps and unintended mocks while preserving tagged future-phase stubs. |
+| [`plan-execute`](skills/plan-execute/SKILL.md) | `planning` | `antigravity` | Autonomously executes a staged implementation plan stage by stage via `run_workflow`, spawning a fresh implementer and repeated `plan-audit` agents until zero gaps and zero audit edits remain. *(Uses Antigravity `run_workflow`, `define_subagent`, and bundled Python scripts.)* |
+| [`plan-stage`](skills/plan-stage/SKILL.md) | `planning` | `antigravity` | Stages any implementation plan into model-assigned execution stages with a Stage Tracker in `docs/STAGED_PLAN_<NAME>.md` and generates self-contained `/goal` prompts per stage. *(Uses Antigravity `/goal`, `antigravity-guide`, and live model catalog.)* |
 
 ---
 
