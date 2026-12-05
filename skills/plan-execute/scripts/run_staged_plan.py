@@ -106,6 +106,8 @@ def resolve_plan_path(raw_plan_path: str | None, cwd: Path) -> Path:
 
     matches: list[Path] = []
     for md_file in sorted(docs_dir.glob("*.md")):
+        if md_file.name.lower().endswith(".prompts.md"):
+            continue
         try:
             content = md_file.read_text(encoding="utf-8", errors="replace")
         except OSError:
@@ -488,11 +490,111 @@ def _derive_stage_title(
     return f"Stage {stage_num}"
 
 
+def resolve_sibling_prompts_path(plan_path: Path) -> Path:
+    """Return the expected sibling `.prompts.md` path for a staged plan."""
+    return plan_path.with_name(f"{plan_path.stem}.prompts.md")
+
+
+def _parse_stage_prompts(
+    text: str, *, require_section_header: bool
+) -> dict[int, tuple[str, str]]:
+    """Extract fenced `/goal` prompts keyed by stage number from markdown text."""
+    stage_prompts: dict[int, tuple[str, str]] = {}
+    in_prompts = not require_section_header
+    current_stage: int | None = None
+    current_heading_rest = ""
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    fence_lines: list[str] = []
+
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not in_prompts:
+            if re.match(r"^##\s+Stage\b.*Prompt", stripped, flags=re.IGNORECASE):
+                in_prompts = True
+            continue
+
+        if in_fence:
+            close_match = re.match(
+                rf"^({re.escape(fence_char)}{{{fence_len},}})\s*$", stripped
+            )
+            if close_match:
+                if current_stage is not None and current_stage not in stage_prompts:
+                    prompt_body = strip_goal_prefix("\n".join(fence_lines))
+                    if prompt_body:
+                        stage_prompts[current_stage] = (
+                            current_heading_rest,
+                            prompt_body,
+                        )
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+                fence_lines = []
+                current_stage = None
+            else:
+                fence_lines.append(line)
+            continue
+
+        if require_section_header and (
+            re.match(r"^---\s*$", stripped) or re.match(r"^##\s+", stripped)
+        ):
+            break
+
+        heading_pattern = (
+            r"^###\s+(?:Prompt\s+\d+\s*[—–\-:]\s*)?Stage\s+(\d+)\b(.*)$"
+            if require_section_header
+            else r"^#{2,3}\s+(?:Prompt\s+\d+\s*[—–\-:]\s*)?Stage\s+(\d+)\b(.*)$"
+        )
+        sub_match = re.match(heading_pattern, stripped, flags=re.IGNORECASE)
+        if sub_match:
+            current_stage = int(sub_match.group(1))
+            current_heading_rest = sub_match.group(2).strip()
+            continue
+
+        if not require_section_header and re.match(r"^##\s+", stripped):
+            if not re.match(r"^##\s+Stage\b.*Prompt", stripped, flags=re.IGNORECASE):
+                current_stage = None
+                current_heading_rest = ""
+            continue
+
+        fence_match = re.match(r"^(`{3,}|~{3,})(.*)$", stripped)
+        if fence_match and current_stage is not None:
+            in_fence = True
+            fence_str = fence_match.group(1)
+            fence_char = fence_str[0]
+            fence_len = len(fence_str)
+            fence_lines = []
+
+    return stage_prompts
+
+
+def _synthesize_stage_goal_prompt(
+    plan_path: Path, stage_num: int, meta: dict[str, Any]
+) -> str:
+    """Synthesize a fallback stage prompt from `## Stage Tracker` metadata."""
+    items = meta.get("in_scope_items") or []
+    items_str = ", ".join(items) if items else f"Stage {stage_num} items"
+    gate = (meta.get("verification_gate") or "").strip()
+    gate_clause = (
+        f" Verify completion against gate: {gate}."
+        if gate
+        else " Run all relevant build, type-check, lint, and test checks."
+    )
+    return (
+        f"Implement Stage {stage_num} ({items_str}) according to `{plan_path}`."
+        f"{gate_clause}"
+    )
+
+
 def parse_staged_plan_markdown(plan_path: Path) -> dict[str, Any] | None:
     """Deterministically parse a `plan-stage` markdown document into structured stages.
 
-    Returns `None` if the file does not match standard `## Stage Tracker` +
-    `## Stage ... Prompts` sections so the caller can fall back to an LLM parser.
+    Reads `## Stage Tracker` from `plan_path` and resolves stage `/goal` prompts
+    from the sibling `<stem>.prompts.md` file first, then legacy inline
+    `## Stage ... Prompts` inside `plan_path`, synthesizing from tracker rows if
+    neither provides a prompt block. Returns `None` only if `plan_path` lacks a
+    parseable `## Stage Tracker` table so the caller can fall back to an LLM parser.
     """
     text = plan_path.read_text(encoding="utf-8", errors="replace")
     lines = text.splitlines()
@@ -603,72 +705,28 @@ def parse_staged_plan_markdown(plan_path: Path) -> dict[str, Any] | None:
     if not tracker_rows:
         return None
 
-    # 2. Parse fenced prompts under `## Stage ... Prompts`, respecting fence state.
+    # 2. Resolve prompts from sibling `.prompts.md`, legacy inline section, or tracker synthesis.
     stage_prompts: dict[int, tuple[str, str]] = {}
-    in_prompts = False
-    current_stage: int | None = None
-    current_heading_rest = ""
-    in_fence = False
-    fence_char = ""
-    fence_len = 0
-    fence_lines: list[str] = []
-
-    for line in lines:
-        stripped = line.strip()
-        if not in_prompts:
-            if re.match(r"^##\s+Stage\b.*Prompt", stripped, flags=re.IGNORECASE):
-                in_prompts = True
-            continue
-
-        if in_fence:
-            close_match = re.match(
-                rf"^({re.escape(fence_char)}{{{fence_len},}})\s*$", stripped
-            )
-            if close_match:
-                if current_stage is not None and current_stage not in stage_prompts:
-                    prompt_body = strip_goal_prefix("\n".join(fence_lines))
-                    if prompt_body:
-                        stage_prompts[current_stage] = (
-                            current_heading_rest,
-                            prompt_body,
-                        )
-                in_fence = False
-                fence_char = ""
-                fence_len = 0
-                fence_lines = []
-                current_stage = None
-            else:
-                fence_lines.append(line)
-            continue
-
-        if re.match(r"^---\s*$", stripped) or re.match(r"^##\s+", stripped):
-            break
-
-        sub_match = re.match(
-            r"^###\s+(?:Prompt\s+\d+\s*[—–\-:]\s*)?Stage\s+(\d+)\b(.*)$",
-            stripped,
-            flags=re.IGNORECASE,
+    prompts_path = resolve_sibling_prompts_path(plan_path)
+    if prompts_path.is_file():
+        prompts_text = prompts_path.read_text(encoding="utf-8", errors="replace")
+        stage_prompts.update(
+            _parse_stage_prompts(prompts_text, require_section_header=False)
         )
-        if sub_match:
-            current_stage = int(sub_match.group(1))
-            current_heading_rest = sub_match.group(2).strip()
-            continue
-
-        fence_match = re.match(r"^(`{3,}|~{3,})(.*)$", stripped)
-        if fence_match and current_stage is not None:
-            in_fence = True
-            fence_str = fence_match.group(1)
-            fence_char = fence_str[0]
-            fence_len = len(fence_str)
-            fence_lines = []
 
     if not all(stage_num in stage_prompts for stage_num in tracker_rows):
-        return None
+        inline_prompts = _parse_stage_prompts(text, require_section_header=True)
+        for stage_num, value in inline_prompts.items():
+            stage_prompts.setdefault(stage_num, value)
 
     raw_stages: list[dict[str, Any]] = []
     for stage_num in sorted(tracker_rows):
         meta = tracker_rows[stage_num]
-        heading_rest, goal_prompt = stage_prompts[stage_num]
+        if stage_num in stage_prompts:
+            heading_rest, goal_prompt = stage_prompts[stage_num]
+        else:
+            heading_rest = ""
+            goal_prompt = _synthesize_stage_goal_prompt(plan_path, stage_num, meta)
         title = _derive_stage_title(
             stage_num, heading_rest, goal_prompt, meta["in_scope_items"]
         )
@@ -905,11 +963,18 @@ async def run_plan_workflow() -> None:
         log(f"Parsed {len(stages)} stage(s) deterministically in Python (0 LLM tokens).")
     else:
         log("Standard markdown parser returned None; falling back to parser agent.")
+        sibling_prompts = resolve_sibling_prompts_path(plan_path)
+        prompts_hint = (
+            f" and sibling prompts file `{sibling_prompts}`"
+            if sibling_prompts.is_file()
+            else ""
+        )
         parse_prompt = (
             f"Parse Staged Plan: {plan_path.name}\n\n"
-            f"Read `{plan_path}` completely and extract:\n"
+            f"Read `{plan_path}`{prompts_hint} completely and extract:\n"
             "- `plan_title`: the document's main title\n"
-            "- `stages`: an ordered list of every Stage in `## Stage Tracker` and `## Stage /goal Prompts`, "
+            "- `stages`: an ordered list of every Stage in `## Stage Tracker` and any `/goal` prompts "
+            "(from the sibling `.prompts.md` file or inline `## Stage /goal Prompts`, or synthesized from the stage items if none exist), "
             "including exact integer `stage_number`, `title`, `in_scope_items` (list of exact plan items covered), "
             "`verification_gate`, normalized `status` (`pending`, `in_progress`, or `done`), and the verbatim "
             "stage `/goal` prompt text as `goal_prompt` (you may keep or strip leading `/goal `).\n"

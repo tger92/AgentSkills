@@ -48,7 +48,7 @@
       "name": "plan-stage",
       "path": "skills/plan-stage",
       "category": "planning",
-      "summary": "Stages any implementation plan into model-assigned execution stages with a Stage Tracker in docs/STAGED_PLAN_<NAME>.md and generates self-contained /goal prompts per stage.",
+      "summary": "Stages any implementation plan into model-assigned execution stages with a Stage Tracker in docs/STAGED_PLAN_<NAME>.md and self-contained /goal prompts in a sibling docs/STAGED_PLAN_<NAME>.prompts.md file.",
       "compatibility": [
         "antigravity"
       ],

@@ -2,11 +2,11 @@
 name: plan-stage
 description: >-
   Stages any implementation plan (multi-phase, mid-phase, milestone, epic, or numbered-step)
-  into model-assigned execution stages with a Stage Tracker at the top, saves the intact plan
-  into the project's docs/ folder for cross-chat and cross-IDE portability, and generates one
-  self-contained /goal prompt per stage at every model or effort-level transition. Use when
-  the user invokes /plan-stage or asks to divide a plan into staged /goal prompts with
-  Antigravity model assignments.
+  into model-assigned execution stages with a Stage Tracker at the top, saves the lean staged
+  plan into docs/STAGED_PLAN_<NAME>.md for cross-chat and cross-IDE portability, and writes
+  one self-contained /goal prompt per stage to a sibling docs/STAGED_PLAN_<NAME>.prompts.md
+  file. Use when the user invokes /plan-stage or asks to divide a plan into staged /goal prompts
+  with Antigravity model assignments.
 ---
 
 # Plan Staging & `/goal` Prompt Generator (`/plan-stage`)
@@ -69,40 +69,43 @@ Walk the logical execution order from first unit to last:
 
 ---
 
-## 5. Prepend the Stage Tracker & Save to `docs/`
+## 5. Prepend the Stage Tracker & Save the Lean Plan to `docs/`
 
 1. Inspect `<workspace-root>/docs/` (creating it if absent) and name the output file with the `STAGED_PLAN_` prefix: `docs/STAGED_PLAN_<NAME>.md` (e.g., `docs/STAGED_PLAN_PHASE_8.md` or `docs/STAGED_PLAN_<PROJECT_OR_FEATURE>.md`).
-2. Save the staged plan to `docs/STAGED_PLAN_<NAME>.md` with this exact top-to-bottom structure:
+2. Save the **lean staged plan** to `docs/STAGED_PLAN_<NAME>.md` with this exact top-to-bottom structure:
    - **Line 1:** `[STAGED PLAN]` (visible top badge on the very first line so automated discovery can identify staged plans immediately).
    - **`## Stage Tracker`** right beneath line 1:
      - **Stage Summary Table:** `Stage` | `Plan Items Covered` | `Model` | `Effort Level` | `Depends On` | `Verification Gate` | `Status` (`[ ] Pending` / `[~] In Progress` / `[x] Done`)
      - **Per-Item Model Assignment Table:** Maps every individual numbered item/phase/milestone/step in the original plan to its `Execution Order`, `Stage`, `Model`, `Effort Level`, and `Rationale`.
-   - **`## Stage `/goal` Prompts`** right beneath the Stage Tracker:
-     - One clearly titled section per Stage showing `Switch model to: <Model> (<Effort Level>)` followed by a ready-to-copy fenced `/goal` prompt block.
-   - **`---`** divider followed by the **complete, intact original plan** unchanged.
-3. If an `implementation_plan.md` artifact exists for this conversation, keep it synchronized with the saved `docs/` file or link directly to it.
+   - **`---`** divider followed immediately by the **complete, intact original plan** unchanged.
+   - **Do NOT embed `/goal` prompts in `docs/STAGED_PLAN_<NAME>.md`:** keeping `/goal` prompts out of the plan file prevents token waste and avoids conflicting instructions when implementer or audit agents read the plan.
+3. If an `implementation_plan.md` artifact exists for this conversation, keep it synchronized with `docs/STAGED_PLAN_<NAME>.md` or link directly to it.
 
 ---
 
-## 6. Author High-Reliability `/goal` Prompts (One per Stage)
+## 6. Author `/goal` Prompts & Save to Sibling `.prompts.md`
 
-Each Stage's `/goal` prompt must be completely self-contained so it can be pasted into a fresh chat, another Antigravity session, or another IDE:
+Save all Stage `/goal` prompts to a separate sibling file **`docs/STAGED_PLAN_<NAME>.prompts.md`** (same base name as the staged plan, with `.prompts.md` suffix) so they are portable across any editor or IDE without polluting the plan file itself:
 
-1. Start the fenced prompt with `/goal ` followed by a clear, imperative objective for that Stage.
-2. Reference the exact plan file path (`docs/STAGED_PLAN_<NAME>.md`) and explicitly list:
-   - **In-Scope Items:** Exact native identifiers and titles covered by this Stage.
-   - **Out-of-Scope Guardrail:** Explicit instruction NOT to implement later Stages yet (and to annotate any temporary compile-time placeholders for future stages with explicit `// STUB(Stage X / <Item>): <what needs to be built>` comments per workspace rules).
-3. Include **concrete, evidence-based completion criteria** (per Antigravity `/goal` best practices):
-   - Exact workspace commands to run and pass before concluding (inspect `pyproject.toml`, `package.json`, `Cargo.toml`, etc. to name real commands such as `pytest`, `tsc --noEmit`, `lint`, `build`).
-   - Any migration, backward-compatibility, or backup checks required for this Stage.
-   - Updating the **Stage Tracker** in `docs/STAGED_PLAN_<NAME>.md` to mark this Stage `[x] Done` once all verification checks pass.
-4. Keep each prompt crisp, scannable, and copy-paste ready.
+1. Start `docs/STAGED_PLAN_<NAME>.prompts.md` with:
+   - A concise title (`# Stage `/goal` Prompts — <Plan Name>`) and a link to `docs/STAGED_PLAN_<NAME>.md`.
+   - **`## Stage `/goal` Prompts`** containing one clearly titled `### Stage <k>` subsection per Stage in execution order, showing `Switch model to: <Model> (<Effort Level>)` followed by a ready-to-copy fenced `/goal` prompt block.
+2. Each Stage's fenced `/goal` prompt must be completely self-contained so it can be pasted into a fresh chat, another Antigravity session, or another IDE:
+   - Start the fenced prompt with `/goal ` followed by a clear, imperative objective for that Stage.
+   - Reference the exact plan file path (`docs/STAGED_PLAN_<NAME>.md`) and explicitly list:
+     - **In-Scope Items:** Exact native identifiers and titles covered by this Stage.
+     - **Out-of-Scope Guardrail:** Explicit instruction NOT to implement later Stages yet (and to annotate any temporary compile-time placeholders for future stages with explicit `// STUB(Stage X / <Item>): <what needs to be built>` comments per workspace rules).
+   - Include **concrete, evidence-based completion criteria** (per Antigravity `/goal` best practices):
+     - Exact workspace commands to run and pass before concluding (inspect `pyproject.toml`, `package.json`, `Cargo.toml`, etc. to name real commands such as `pytest`, `tsc --noEmit`, `lint`, `build`).
+     - Any migration, backward-compatibility, or backup checks required for this Stage.
+     - Updating the **Stage Tracker** in `docs/STAGED_PLAN_<NAME>.md` to mark this Stage `[x] Done` once all verification checks pass.
+   - Keep each prompt crisp, scannable, and copy-paste ready.
 
 ---
 
-## 7. Present the Result to the User
+## 7. Present the Result to the User (Token-Lean Chat Reply)
 
-In the chat reply after saving `docs/STAGED_PLAN_<NAME>.md`:
-1. Provide a clickable link to the saved `docs/STAGED_PLAN_<NAME>.md`.
-2. Show the concise **Stage Tracker table** (Stages, covered numbered items, verified non-Claude Models + Effort Levels).
-3. Provide each Stage's copy-pasteable `/goal` prompt in execution order, clearly indicating the model + effort level to select before running each prompt.
+In the chat reply after saving both files:
+1. Provide clickable links to both `docs/STAGED_PLAN_<NAME>.md` and `docs/STAGED_PLAN_<NAME>.prompts.md`.
+2. Show the concise **Stage Tracker summary table** (Stages, covered numbered items, verified non-Claude Models + Effort Levels).
+3. **Do NOT output the `/goal` prompts in chat** — direct the user to `docs/STAGED_PLAN_<NAME>.prompts.md` for copy-pasting manual stage prompts (or to run `/plan-execute docs/STAGED_PLAN_<NAME>.md` for autonomous execution). This avoids duplicating saved markdown into chat output tokens.

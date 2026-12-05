@@ -70,9 +70,9 @@ Inspect the chosen plan's `is_staged` flag (`true` if the file starts with `[STA
 - **If `is_staged == false`:** call `ask_question`:
   - **Question:** `"<filename> (created <created_at>) is not staged yet. Would you like to stage it with /plan-stage before executing?"`
   - **Options:**
-    1. `(Recommended) Yes — stage it with /plan-stage (saves to docs/STAGED_PLAN_<NAME>.md) and start executing immediately`
+    1. `(Recommended) Yes — stage it with /plan-stage (saves to docs/STAGED_PLAN_<NAME>.md + docs/STAGED_PLAN_<NAME>.prompts.md) and start executing immediately`
     2. `No — cancel without executing`
-  - If **Yes:** read and execute [plan-stage](../plan-stage/SKILL.md) using the selected plan file as the source plan (saving `docs/STAGED_PLAN_<NAME>.md` with `[STAGED PLAN]` on line 1). Once saved, **immediately** launch **Section 2** (`run_workflow`) on that newly saved staged plan with no extra confirmation prompt.
+  - If **Yes:** read and execute [plan-stage](../plan-stage/SKILL.md) using the selected plan file as the source plan (saving `docs/STAGED_PLAN_<NAME>.md` with `[STAGED PLAN]` on line 1 and `docs/STAGED_PLAN_<NAME>.prompts.md`). Once saved, **immediately** launch **Section 2** (`run_workflow`) on that newly saved staged plan with no extra confirmation prompt.
   - If **No:** stop cleanly without executing and tell the user execution was cancelled so they can edit the plan or run `/plan-stage` manually later.
 
 ### 1E. Optional Execution Arguments
@@ -122,7 +122,7 @@ Extract any optional arguments from the user's request (keep defaults when omitt
 
 The workflow script [run_staged_plan.py](./scripts/run_staged_plan.py) enforces these invariants automatically:
 
-- **Deterministic plan parsing first:** Parses standard `plan-stage` documents (`## Stage Tracker` + `## Stage ... Prompts`) directly in Python (0 LLM tokens), falling back to a parser agent only for non-standard layouts.
+- **Deterministic plan parsing first:** Parses standard `plan-stage` documents (`## Stage Tracker`, reading `/goal` prompts from the sibling `*.prompts.md` file, falling back to legacy inline `## Stage ... Prompts` or synthesizing stage objectives from `## Stage Tracker`) directly in Python (0 LLM tokens), falling back to a parser agent only for non-standard layouts.
 - **Deadlock-safe worker & model tier:** Runs implementer and auditor agents via `agent_type="plan_execute_worker"` + `model="inherit"` (your active conversation model). If invoked directly with `self+inherit` under two-phase Plan/Execute mode and hit by the finish deadlock, it automatically retries once with `model="pro"` and surfaces child `transcript.jsonl` paths on any finish failure.
 - **Resumability:** Reads `## Stage Tracker` and automatically skips stages already marked `[x] Done`.
 - **Exclusive Stage Tracker ownership:** Neither implementer nor auditor agents may edit `## Stage Tracker`; only the orchestrator transitions a stage from `[~] In Progress` to `[x] Done`.

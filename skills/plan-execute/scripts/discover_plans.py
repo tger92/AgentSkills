@@ -53,9 +53,11 @@ def is_staged_plan(text: str) -> bool:
 
 def is_plan_like_file(path: Path, text: str, *, is_brain: bool = False) -> bool:
     """Return True if a markdown file looks like an implementation or staged plan."""
+    name_lower = path.name.lower()
+    if name_lower.endswith(".prompts.md"):
+        return False
     if is_staged_plan(text):
         return True
-    name_lower = path.name.lower()
     if is_brain and name_lower in NON_PLAN_BRAIN_NAMES:
         return False
     if "plan" in name_lower or "staged_plan" in name_lower:
@@ -105,7 +107,13 @@ def discover_folder_plans(
     if not folder.is_dir():
         return []
 
-    md_files = [p for p in folder.iterdir() if p.is_file() and p.suffix.lower() == ".md"]
+    md_files = [
+        p
+        for p in folder.iterdir()
+        if p.is_file()
+        and p.suffix.lower() == ".md"
+        and not p.name.lower().endswith(".prompts.md")
+    ]
     if not md_files:
         return []
 
@@ -174,7 +182,11 @@ def _collect_brain_dir_plans(
         return []
     records: list[dict[str, Any]] = []
     for entry in conv_dir.iterdir():
-        if not entry.is_file() or entry.suffix.lower() != ".md":
+        if (
+            not entry.is_file()
+            or entry.suffix.lower() != ".md"
+            or entry.name.lower().endswith(".prompts.md")
+        ):
             continue
         try:
             text = entry.read_text(encoding="utf-8", errors="replace")
