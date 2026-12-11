@@ -31,7 +31,7 @@
       "name": "plan-execute",
       "path": "skills/plan-execute",
       "category": "planning",
-      "summary": "Autonomously executes a staged implementation plan stage by stage via run_workflow, spawning a fresh implementer and repeated plan-audit agents until zero gaps and zero audit edits remain.",
+      "summary": "Autonomously executes a staged implementation plan stage by stage via headless agy CLI (exact per-stage model IDs) or run_workflow fallback, auditing until zero gaps and zero edits remain.",
       "compatibility": [
         "antigravity"
       ],
@@ -40,6 +40,7 @@
         "execution",
         "orchestration",
         "audit-loop",
+        "agy-cli",
         "antigravity"
       ],
       "added": "2026-12-03"
